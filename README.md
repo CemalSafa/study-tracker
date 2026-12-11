@@ -25,6 +25,38 @@ _Coming in a later step._
 
 ## 2. How to run server and client without Docker (development)
 
+Requirements: Node.js (current LTS) and a MongoDB you can reach from your machine.
+
+### MongoDB for development
+
+Any local MongoDB works. One quick option is a throwaway container that is only reachable from
+this computer (`127.0.0.1`):
+
+```bash
+docker run -d --name study-tracker-dev-mongo -p 127.0.0.1:27017:27017 mongo:8
+```
+
+### Server (API on http://localhost:3000)
+
+```bash
+cd server
+cp .env.example .env      # then adjust MONGODB_URI if needed
+npm install
+npm run dev
+```
+
+**How environment variables are loaded:** with Node's built-in `--env-file` option
+(`node --watch --env-file=.env server.js` in the `dev` script), not with dotenv.
+Reasons: it is built into Node, so there is one dependency less; and it is only used by the
+development script. `npm start` (used in the container) runs plain `node server.js`, so the
+Docker image never needs a `.env` file: Compose supplies the variables.
+
+`server/config.js` is the only file that reads `process.env`. If `MONGODB_URI` is missing it prints
+which variable is missing and exits with code 1. The server listens only after the MongoDB connection
+succeeds.
+
+### Client
+
 _Coming in a later step._
 
 ## 3. File organisation
@@ -34,6 +66,10 @@ study-tracker/
   compose.yaml        three services: nginx, api, mongo
   .env.example        variables Compose reads from the root .env
   server/             Express API (routers, middleware, config, models)
+    config.js         the only file that reads process.env; validates and freezes the settings
+    app.js            builds the Express app (middleware, routers, error handling); no listening
+    server.js         entry point: connects to MongoDB, then listens on 0.0.0.0
+    .env.example      variables for running the API without Docker
   client/             React app built with Vite, served by nginx
 ```
 
