@@ -1,0 +1,21 @@
+# Dependencies (installed again with npm ci / npm install)
+node_modules/
+
+# Real environment files hold secrets: never commit them.
+# The *.env.example files are committed on purpose.
+.env
+.env.*
+!.env.example
+
+# Build output of the React client
+client/dist/
+
+# Logs
+npm-debug.log*
+*.log
+
+# Editor and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
