@@ -69,6 +69,10 @@ study-tracker/
     config.js         the only file that reads process.env; validates and freezes the settings
     app.js            builds the Express app (middleware, routers, error handling); no listening
     server.js         entry point: connects to MongoDB, then listens on 0.0.0.0
+    middleware/
+      HttpError.js    error class with status, message and optional details; routes throw it
+      notFound.js     after all routers: turns every unmatched URL into HttpError(404)
+      errorHandler.js registered last: the only place that turns an error into a JSON response
     .env.example      variables for running the API without Docker
   client/             React app built with Vite, served by nginx
 ```
