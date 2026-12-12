@@ -5,13 +5,15 @@
 import express from 'express';
 import errorHandler from './middleware/errorHandler.js';
 import notFound from './middleware/notFound.js';
+import coursesRouter from './routes/courses.js';
 
 const app = express();
 
 // Parse JSON request bodies (built into Express, no body-parser needed)
 app.use(express.json());
 
-// Routers (/api/courses, /api/tasks) are added here in the next steps.
+// One router per resource
+app.use('/api/courses', coursesRouter);
 
 // Order matters: first every router, then notFound, and the error handler last.
 app.use(notFound);

@@ -69,6 +69,11 @@ study-tracker/
     config.js         the only file that reads process.env; validates and freezes the settings
     app.js            builds the Express app (middleware, routers, error handling); no listening
     server.js         entry point: connects to MongoDB, then listens on 0.0.0.0
+    models/
+      Course.js       course schema: name and code rules, unique index on code
+      toJSON.js       shared by the schemas: responses show id instead of _id, and no __v
+    routes/
+      courses.js      router for /api/courses: list, read, create, update, delete
     middleware/
       HttpError.js    error class with status, message and optional details; routes throw it
       notFound.js     after all routers: turns every unmatched URL into HttpError(404)
