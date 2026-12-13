@@ -42,8 +42,12 @@ docker run -d --name study-tracker-dev-mongo -p 127.0.0.1:27017:27017 mongo:8
 cd server
 cp .env.example .env      # then adjust MONGODB_URI if needed
 npm install
+npm run seed             # optional: adds example courses and tasks
 npm run dev
 ```
+
+`npm run seed` can be run again at any time: it only adds what is missing, so nothing is duplicated
+and existing data is not changed.
 
 **How environment variables are loaded:** with Node's built-in `--env-file` option
 (`node --watch --env-file=.env server.js` in the `dev` script), not with dotenv.
@@ -82,6 +86,7 @@ study-tracker/
       HttpError.js    error class with status, message and optional details; routes throw it
       notFound.js     after all routers: turns every unmatched URL into HttpError(404)
       errorHandler.js registered last: the only place that turns an error into a JSON response
+    seed.js           adds example courses and tasks; safe to run repeatedly
     .env.example      variables for running the API without Docker
   client/             React app built with Vite, served by nginx
 ```
