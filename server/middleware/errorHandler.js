@@ -17,7 +17,7 @@ function toHttpError(err) {
       // A wrong type (e.g. text in a date field) gets our own short message
       message:
         fieldError.name === 'CastError'
-          ? `Must be a valid ${fieldError.kind.toLowerCase()}`
+          ? `Must be a valid ${fieldError.kind === 'ObjectId' ? 'id' : fieldError.kind.toLowerCase()}`
           : fieldError.message,
     }));
     return new HttpError(400, 'Validation failed', details);

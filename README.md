@@ -71,9 +71,13 @@ study-tracker/
     server.js         entry point: connects to MongoDB, then listens on 0.0.0.0
     models/
       Course.js       course schema: name and code rules, unique index on code
+      Task.js         task schema: title, course (reference), status, optional due date
       toJSON.js       shared by the schemas: responses show id instead of _id, and no __v
     routes/
       courses.js      router for /api/courses: list, read, create, update, delete
+                      (a course that still has tasks is not deleted: 409)
+      tasks.js        router for /api/tasks: the same five operations, plus status and course
+                      filters and pagination on the list
     middleware/
       HttpError.js    error class with status, message and optional details; routes throw it
       notFound.js     after all routers: turns every unmatched URL into HttpError(404)

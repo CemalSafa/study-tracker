@@ -4,6 +4,7 @@
 import express from 'express';
 import HttpError from '../middleware/HttpError.js';
 import Course from '../models/Course.js';
+import Task from '../models/Task.js';
 
 const router = express.Router();
 
@@ -41,7 +42,12 @@ router.patch('/:id', async (req, res) => {
 
 router.delete('/:id', async (req, res) => {
   const course = await findCourse(req.params.id);
+  if (await Task.exists({ course: course._id })) {
+    throw new HttpError(409, 'Cannot delete a course that still has tasks');
+  }
   await course.deleteOne();
+  // A task created between the check and the delete must not be left without its course
+  await Task.deleteMany({ course: course._id });
   res.status(204).end();
 });
 
