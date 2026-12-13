@@ -59,9 +59,19 @@ Docker image never needs a `.env` file: Compose supplies the variables.
 which variable is missing and exits with code 1. The server listens only after the MongoDB connection
 succeeds.
 
-### Client
+### Client (http://localhost:5173)
 
-_Coming in a later step._
+In a second terminal, while the server is running:
+
+```bash
+cd client
+npm install
+npm run dev
+```
+
+Open http://localhost:5173. The client only uses relative URLs (`/api/...`). In development the Vite
+proxy in `client/vite.config.js` forwards them to the API on port 3000, so the API must run on its
+default port. In the Compose stack nginx does the same job.
 
 ## 3. File organisation
 
@@ -89,6 +99,21 @@ study-tracker/
     seed.js           adds example courses and tasks; safe to run repeatedly
     .env.example      variables for running the API without Docker
   client/             React app built with Vite, served by nginx
+    vite.config.js    Vite settings, including the development proxy for /api
+    index.html        the single HTML page that loads the React app
+    src/
+      main.jsx        starts React and the router
+      App.jsx         header and routes: / and /courses/:id
+      api/
+        request.js    the only file that calls fetch: parses JSON, throws the server's error message
+        courses.js    one function per course request
+        tasks.js      one function per task request
+      components/
+        ErrorMessage.jsx  shows a failed request to the user
+      pages/
+        TasksPage.jsx     the task list
+        CoursePage.jsx    one course
+        NotFoundPage.jsx  any other URL
 ```
 
 _Details are added as the files are written._

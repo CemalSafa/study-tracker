@@ -1,0 +1,93 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+  color: #1f2937;
+  background: #f3f4f6;
+}
+
+a {
+  color: #1d4ed8;
+}
+
+.site-header {
+  padding: 0.75rem 1rem;
+  background: #1e3a8a;
+}
+
+.site-header a {
+  color: #fff;
+  font-size: 1.25rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+main {
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+h1 small {
+  font-size: 1rem;
+  font-weight: 400;
+  color: #4b5563;
+}
+
+.error {
+  margin: 1rem 0;
+  padding: 0.75rem 1rem;
+  color: #991b1b;
+  background: #fef2f2;
+  border: 1px solid #fca5a5;
+  border-radius: 0.5rem;
+}
+
+.error p,
+.error ul {
+  margin: 0;
+}
+
+.task-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.task-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+  padding: 0.75rem 1rem;
+  background: #fff;
+  border: 1px solid #d1d5db;
+  border-radius: 0.5rem;
+}
+
+.task-list li > :first-child {
+  flex: 1 1 14rem;
+}
+
+.status {
+  padding: 0.1rem 0.6rem;
+  font-size: 0.875rem;
+  border-radius: 1rem;
+}
+
+.status-todo {
+  background: #e5e7eb;
+}
+
+.status-doing {
+  background: #fde68a;
+}
+
+.status-done {
+  background: #bbf7d0;
+}
