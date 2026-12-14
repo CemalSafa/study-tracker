@@ -1,5 +1,8 @@
 import request from './request.js';
 
+// The same three values as in the server's Task model
+export const TASK_STATUSES = ['todo', 'doing', 'done'];
+
 // filters: { status, course, page, limit }; empty ones are left out of the URL
 export function getTasks(filters, signal) {
   const query = new URLSearchParams();

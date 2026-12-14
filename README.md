@@ -110,8 +110,13 @@ study-tracker/
         tasks.js      one function per task request
       components/
         ErrorMessage.jsx  shows a failed request to the user
+        TaskSection.jsx   new-task form, list and page buttons, with the requests behind them
+        TaskForm.jsx      form for a new task
+        TaskFilters.jsx   status and course filter menus
+        TaskItem.jsx      one task: status menu and delete button
+        Pagination.jsx    previous / next page buttons
       pages/
-        TasksPage.jsx     the task list
+        TasksPage.jsx     all tasks, with filters
         CoursePage.jsx    one course
         NotFoundPage.jsx  any other URL
 ```
