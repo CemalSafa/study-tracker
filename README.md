@@ -114,10 +114,11 @@ study-tracker/
         TaskForm.jsx      form for a new task
         TaskFilters.jsx   status and course filter menus
         TaskItem.jsx      one task: status menu and delete button
+        CourseForm.jsx    form for a new course
         Pagination.jsx    previous / next page buttons
       pages/
-        TasksPage.jsx     all tasks, with filters
-        CoursePage.jsx    one course
+        TasksPage.jsx     all tasks with filters; the course list and the new-course form
+        CoursePage.jsx    one course with its tasks; deletes the course
         NotFoundPage.jsx  any other URL
 ```
 

@@ -164,3 +164,20 @@ button[type='submit'] {
 .loading {
   opacity: 0.6;
 }
+
+.page-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.courses {
+  margin-top: 2rem;
+}
+
+.courses > ul {
+  margin: 0 0 1rem;
+  padding-left: 1.25rem;
+}

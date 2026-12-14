@@ -10,6 +10,7 @@ import TaskItem from './TaskItem.jsx';
 
 const PAGE_SIZE = 5;
 
+// courses: the choices in the form; left out on the course page, where every task belongs to `course`
 // children: what the page wants to show between the form and the list (its filters)
 export default function TaskSection({ courses, status, course, page, onPageChange, children }) {
   const [result, setResult] = useState(null); // { items, page, limit, total }
@@ -80,7 +81,7 @@ export default function TaskSection({ courses, status, course, page, onPageChang
 
   return (
     <>
-      <TaskForm courses={courses} onCreate={handleCreate} />
+      <TaskForm courses={courses} fixedCourse={courses ? undefined : course} onCreate={handleCreate} />
       {children}
       {actionError && <ErrorMessage error={actionError} />}
       {loadError && <ErrorMessage error={loadError} />}

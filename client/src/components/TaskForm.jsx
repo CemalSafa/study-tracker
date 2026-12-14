@@ -3,9 +3,10 @@ import ErrorMessage from './ErrorMessage.jsx';
 
 const EMPTY_FORM = { title: '', course: '', dueDate: '' };
 
-// onCreate(task) sends the task and returns a promise; if it fails, the error is shown here
-export default function TaskForm({ courses, onCreate }) {
-  const [form, setForm] = useState(EMPTY_FORM);
+// onCreate(task) sends the task and returns a promise; if it fails, the error is shown here.
+// fixedCourse: the id of the only possible course (course page); the course menu is then hidden.
+export default function TaskForm({ courses, fixedCourse, onCreate }) {
+  const [form, setForm] = useState({ ...EMPTY_FORM, course: fixedCourse ?? '' });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
   const [addedTitle, setAddedTitle] = useState('');
@@ -41,17 +42,19 @@ export default function TaskForm({ courses, onCreate }) {
           Title
           <input name="title" value={form.title} onChange={handleChange} required />
         </label>
-        <label>
-          Course
-          <select name="course" value={form.course} onChange={handleChange} required>
-            <option value="">Choose…</option>
-            {courses.map((course) => (
-              <option key={course.id} value={course.id}>
-                {course.code}
-              </option>
-            ))}
-          </select>
-        </label>
+        {!fixedCourse && (
+          <label>
+            Course
+            <select name="course" value={form.course} onChange={handleChange} required>
+              <option value="">Choose…</option>
+              {courses.map((course) => (
+                <option key={course.id} value={course.id}>
+                  {course.code}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <label>
           Due date (optional)
           <input type="date" name="dueDate" value={form.dueDate} onChange={handleChange} />

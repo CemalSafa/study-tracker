@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import { getCourses } from '../api/courses.js';
+import { Link } from 'react-router';
+import { createCourse, getCourses } from '../api/courses.js';
+import CourseForm from '../components/CourseForm.jsx';
 import ErrorMessage from '../components/ErrorMessage.jsx';
 import TaskFilters from '../components/TaskFilters.jsx';
 import TaskSection from '../components/TaskSection.jsx';
@@ -29,6 +31,12 @@ export default function TasksPage() {
     setFilters((current) => ({ ...current, page }));
   }
 
+  async function handleCreateCourse(course) {
+    const created = await createCourse(course); // a failure goes back to the form, which shows it
+    // A new array in the server's order (by code); the old one is not changed
+    setCourses((current) => [...current, created].sort((a, b) => (a.code < b.code ? -1 : 1)));
+  }
+
   return (
     <>
       <h1>Tasks</h1>
@@ -42,6 +50,17 @@ export default function TasksPage() {
       >
         <TaskFilters filters={filters} courses={courses} onChange={handleFilterChange} />
       </TaskSection>
+      <section className="card courses">
+        <h2>Courses</h2>
+        <ul>
+          {courses.map((course) => (
+            <li key={course.id}>
+              <Link to={`/courses/${course.id}`}>{course.name}</Link> {course.code}
+            </li>
+          ))}
+        </ul>
+        <CourseForm onCreate={handleCreateCourse} />
+      </section>
     </>
   );
 }
