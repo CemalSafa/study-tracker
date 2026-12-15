@@ -98,6 +98,8 @@ study-tracker/
       errorHandler.js registered last: the only place that turns an error into a JSON response
     seed.js           adds example courses and tasks; safe to run repeatedly
     .env.example      variables for running the API without Docker
+    Dockerfile        API image: pinned Node LTS, npm ci --omit=dev, NODE_ENV=production, user node
+    .dockerignore     keeps node_modules and .env files out of the image
   client/             React app built with Vite, served by nginx
     vite.config.js    Vite settings, including the development proxy for /api
     index.html        the single HTML page that loads the React app

@@ -1,0 +1,13 @@
+# Kept out of the build context, so they can never end up in the image
+
+# Installed inside the image by npm ci instead
+node_modules
+npm-debug.log*
+
+# Secrets: the variables come from Compose at run time
+.env
+.env.*
+
+# Not needed to run the API
+Dockerfile
+.dockerignore
