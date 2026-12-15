@@ -1,0 +1,15 @@
+# Kept out of the build context
+
+# Installed inside the image by npm ci instead
+node_modules
+npm-debug.log*
+
+# Build output: stage 1 builds it again from the source
+dist
+
+# The client needs no secrets
+.env
+.env.*
+
+Dockerfile
+.dockerignore

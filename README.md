@@ -102,6 +102,10 @@ study-tracker/
     .dockerignore     keeps node_modules and .env files out of the image
   client/             React app built with Vite, served by nginx
     vite.config.js    Vite settings, including the development proxy for /api
+    Dockerfile        two stages: Node builds the app, then nginx with only the built files
+    nginx.conf        serves the build (try_files falls back to index.html) and forwards /api/
+                      to the api service, keeping the /api prefix and the client headers
+    .dockerignore     keeps node_modules, dist and .env files out of the image
     index.html        the single HTML page that loads the React app
     src/
       main.jsx        starts React and the router
