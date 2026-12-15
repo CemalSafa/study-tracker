@@ -7,8 +7,6 @@ error handler, and **MongoDB**, all started with one Docker Compose command.
 - A **course** (e.g. "Web Programming", code `WEB101`) groups tasks.
 - A **task** belongs to one course and has a status: `todo`, `doing` or `done`.
 
-> Work in progress: this README is filled in step by step as the project grows.
-
 ## Contents
 
 1. How to run the whole stack (Docker Compose)
@@ -169,8 +167,6 @@ study-tracker/
         CoursePage.jsx    one course with its tasks; deletes the course
         NotFoundPage.jsx  any other URL
 ```
-
-_Details are added as the files are written._
 
 ## 4. Testing evidence
 
@@ -379,7 +375,40 @@ $ docker compose exec mongo sh -c 'mongosh study-tracker --quiet -u "$MONGO_INIT
 
 ## 5. Reasoning questions
 
-_Coming in a later step._
+**1. Why are `app.js` and `server.js` separate?**
+The server should be a separate file, because the server is started from there. Writing it into
+`app.js` would make things confusing. In a test, `app.js` can be used without starting the server.
+
+**2. Why must the error middleware be registered last, and what happens if it is registered before the routers?**
+The error middleware is written last because of how the code works: Express runs the middleware in
+order, one after the other. If the error middleware is written before the routers, an error that
+happens in a router cannot reach it. Then the user gets an HTML error page instead of JSON.
+
+**3. Why does refreshing `/courses/:id` give a 404 when the server only serves files, and how does `try_files` fix it?**
+On the server there is no file called `/courses/123`; there is only one HTML file, `index.html`.
+When the page is refreshed, the browser asks the server for this address, and because no such file
+exists, the server answers 404. `try_files` sends `index.html` when the requested file does not
+exist, and then React draws the course page.
+
+**4. Why does the API connect to `mongo:27017` inside Compose, and why would `localhost:27017` fail?**
+Inside the API container, `localhost` means the API container itself. MongoDB runs in a separate
+container, so `localhost:27017` cannot find it, because MongoDB's address is different. `mongo` is
+the service name in Compose, and the API reaches MongoDB with this name.
+
+**5. Why must the database have no published port, and why is a host firewall rule not reliable protection for a port a container publishes?**
+If the database port is published, everyone can reach the database, not only the API. But only the
+API needs to reach it, so there is no reason to open it. A host firewall rule is not reliable
+protection, because when Docker publishes a port it adds its own rules instead of following the
+firewall's rules. So saying "I closed the port in the firewall" is not safe.
+
+**6. Serving the React build from Express or from nginx: which would you choose for which kind of project?**
+Serving it from Express means one box that does several jobs at the same time, and it is simple.
+In a big project with many users, speed is needed, so nginx is the better choice, and the backend
+should run separately. In this project, nginx serves the React files.
+
+**7. What is the difference between `docker compose down` and `docker compose down -v`?**
+The main difference is whether the persistent data (the volumes) is kept or not. `docker compose
+down -v` deletes everything.
 
 ## 6. Self-study notes
 
