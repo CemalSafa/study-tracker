@@ -383,8 +383,59 @@ _Coming in a later step._
 
 ## 6. Self-study notes
 
-_Coming in a later step._
+### Waiting for MongoDB in Compose
+
+`depends_on` alone only waits until the mongo container has *started*, not until MongoDB accepts
+connections. This project uses **both** approaches: `mongo` has a healthcheck (`mongosh --eval
+"db.adminCommand('ping').ok"` every 5 s), and `api` uses `depends_on: mongo: condition:
+service_healthy`, so it is only started after the first successful ping. For the case that MongoDB
+disappears later, `server.js` exits with code 1 when it cannot connect and `restart: unless-stopped`
+starts the API again (tested: `RestartCount` went to 1 and the API connected once MongoDB was back).
+
+### Pagination with Mongoose
+
+The list query is `Task.find(filter).sort({ createdAt: -1, _id: -1 }).skip((page - 1) * limit).limit(limit)`,
+and `Task.countDocuments(filter)` with the **same filter** gives `total`, so the client can compute
+the number of pages; both run in parallel with `Promise.all`. A fixed sort is needed, otherwise
+MongoDB may return the documents in a different order and a task could appear on two pages;
+`_id` decides between equal `createdAt` values. `limit` has a maximum (50) because without one a
+single request such as `?limit=1000000` makes the database read and the API send every document,
+which costs memory and time and is an easy way to overload the server.
+
+### Compose environment handling
+
+`environment:` sets variables inside one container; this project uses it for the API's
+`MONGODB_URI` and `PORT` and for mongo's `MONGO_INITDB_ROOT_*`. `env_file:` would copy every
+variable of a file into the container; it is not used, so each container only gets what it needs
+(e.g. the API never sees `HTTP_PORT`). `${VARIABLE}` **interpolation** happens earlier: when
+Compose reads `compose.yaml`, it replaces `${...}` with values from the shell or from the `.env`
+file next to `compose.yaml`. That root `.env` is read for interpolation only, it is not passed
+into containers by itself. `${VAR:?message}` stops Compose when the variable is missing,
+`${VAR:-default}` uses a default.
 
 ## 7. Challenges faced
 
-_Coming in a later step._
+- **nginx and a restarted API.** With a plain `proxy_pass http://api:3000`, nginx looks up the
+  address of `api` only once, at start. If the API is not running yet nginx does not start, and
+  after a restart the API may have a new address. Solution: `resolver 127.0.0.11` (Docker's DNS)
+  and the address in a variable, so nginx looks it up again while running.
+- **An HTML error page from nginx.** When the API was stopped, nginx answered with its own HTML
+  502 page, while every other error is JSON. `error_page 502 504 = @api_unavailable` now returns
+  the same JSON shape.
+- **Waiting for MongoDB.** `depends_on` alone only waits until the mongo container has started, not until MongoDB accepts connections. A healthcheck
+  with `condition: service_healthy` fixed the start order, and the restart policy covers MongoDB
+  disappearing later (tested by stopping it and restarting the API).
+- **The password inside the connection string.** The API's `MONGODB_URI` is built from the root
+  user and password, so characters like `@`, `:` or `/` in the password would break it. The
+  `.env.example` asks for letters and digits only. A related surprise: MongoDB only creates the
+  root user when the volume is empty, so changing the password later needs `docker compose down -v`.
+- **Deleting a course while a task is being created.** The 409 check ("still has tasks") and the
+  delete are two separate steps, so a task created in between could lose its course. The task
+  router checks the course again after saving (and removes the task if it is gone), and the course
+  delete removes tasks created in that moment.
+- **Keeping the list correct in React.** After changing a status or deleting the last task on the
+  last page, the visible page could be wrong or empty. The list is now loaded again from the server
+  after every change, and the page moves back if it no longer exists.
+- **Testing inside the container.** `wget http://localhost:3000` inside the Alpine image failed with
+  "connection refused" although the API was running: `localhost` resolved to the IPv6 address
+  `::1`, while the API listens on IPv4 (`0.0.0.0`). Using `127.0.0.1` worked.
