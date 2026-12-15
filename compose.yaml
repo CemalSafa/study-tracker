@@ -1,0 +1,54 @@
+# The whole Study Tracker stack: docker compose up -d --build
+# Every ${VARIABLE} comes from the .env file next to this file (copy .env.example).
+# Nothing secret is written here.
+
+name: study-tracker
+
+services:
+  # The receptionist: serves the React build and forwards /api/ to the api service
+  nginx:
+    build: ./client
+    ports:
+      # The ONLY published port: host port (HTTP_PORT, default 8080) -> port 80 in the container
+      - "${HTTP_PORT:-8080}:80"
+    depends_on:
+      - api
+    restart: unless-stopped
+
+  # The kitchen: the Express API. No "ports": only nginx can reach it, by the name "api".
+  api:
+    build: ./server
+    environment:
+      # "mongo" is the service name below, not localhost: inside this container, localhost
+      # would be the api container itself. authSource=admin: the root user lives in "admin".
+      MONGODB_URI: "mongodb://${MONGO_ROOT_USERNAME:?set it in .env}:${MONGO_ROOT_PASSWORD:?set it in .env}@mongo:27017/${MONGO_DB_NAME:-study-tracker}?authSource=admin"
+      PORT: "3000"
+    depends_on:
+      mongo:
+        condition: service_healthy # start only after the healthcheck below succeeds
+    # If MongoDB still fails (e.g. it restarts later), server.js exits with code 1
+    # and Docker starts the API again
+    restart: unless-stopped
+
+  # The pantry: the official MongoDB image. No "ports": not reachable from the host.
+  mongo:
+    image: mongo:8.3.18
+    environment:
+      # On the very first start (empty volume) the image creates this root user,
+      # and from then on every connection must log in
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME:?set it in .env}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?set it in .env}
+    volumes:
+      # The data lives in a named volume, so it survives "docker compose down"
+      - mongo-data:/data/db
+    healthcheck:
+      # "ping" needs no login; it succeeds once MongoDB accepts connections
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    restart: unless-stopped
+
+volumes:
+  mongo-data:

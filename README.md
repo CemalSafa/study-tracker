@@ -21,7 +21,48 @@ error handler, and **MongoDB**, all started with one Docker Compose command.
 
 ## 1. How to run the whole stack (Docker Compose)
 
-_Coming in a later step._
+Requirements: Docker with Docker Compose v2 (`docker compose`). Nothing else: Node and MongoDB
+run inside the containers.
+
+```bash
+git clone https://github.com/CemalSafa/study-tracker.git
+cd study-tracker
+cp .env.example .env          # then replace the placeholders (see the table below)
+docker compose up -d --build
+docker compose exec api node seed.js   # optional: example courses and tasks
+```
+
+Then open **http://localhost:8080** (or the port you chose as `HTTP_PORT`).
+
+| Variable in `.env` | Used for |
+| --- | --- |
+| `MONGO_ROOT_USERNAME` | MongoDB root user, created on the first start; the API logs in with it |
+| `MONGO_ROOT_PASSWORD` | Its password. Letters and digits only: it becomes part of the connection string |
+| `MONGO_DB_NAME` | Name of the application's database (default `study-tracker`) |
+| `HTTP_PORT` | Host port of nginx, the only published service (default `8080`) |
+
+The three services in `compose.yaml`:
+
+| Service | Built from | Published port | Notes |
+| --- | --- | --- | --- |
+| `nginx` | `client/` | `HTTP_PORT` → 80 | Serves the React build, forwards `/api/` to `api` |
+| `api` | `server/` | none | Connects to `mongo:27017` with the root user (`authSource=admin`) |
+| `mongo` | official `mongo` image | none | Authentication on, data in the named volume `mongo-data` |
+
+**Waiting for MongoDB:** `mongo` has a healthcheck (`mongosh ... ping`), and `api` waits for it with
+`depends_on: condition: service_healthy`. If MongoDB is still unreachable later, `server.js` exits
+with code 1 and `restart: unless-stopped` starts the API again, until the connection succeeds.
+
+The root user is only created when the volume is empty. After changing `MONGO_ROOT_USERNAME` or
+`MONGO_ROOT_PASSWORD`, run `docker compose down -v` (this **deletes all data**) and start again.
+
+Other useful commands:
+
+```bash
+docker compose ps             # state of the three services
+docker compose logs -f api    # follow the API's log
+docker compose down           # stop and remove the containers; the data stays in the volume
+```
 
 ## 2. How to run server and client without Docker (development)
 
@@ -77,8 +118,8 @@ default port. In the Compose stack nginx does the same job.
 
 ```
 study-tracker/
-  compose.yaml        three services: nginx, api, mongo
-  .env.example        variables Compose reads from the root .env
+  compose.yaml        three services: nginx (only published port), api, mongo (auth, named volume)
+  .env.example        variables Compose reads from the root .env (copy to .env)
   server/             Express API (routers, middleware, config, models)
     config.js         the only file that reads process.env; validates and freezes the settings
     app.js            builds the Express app (middleware, routers, error handling); no listening
@@ -104,7 +145,8 @@ study-tracker/
     vite.config.js    Vite settings, including the development proxy for /api
     Dockerfile        two stages: Node builds the app, then nginx with only the built files
     nginx.conf        serves the build (try_files falls back to index.html) and forwards /api/
-                      to the api service, keeping the /api prefix and the client headers
+                      to the api service, keeping the /api prefix and the client headers;
+                      if the API is down, answers 502 in the API's JSON error shape
     .dockerignore     keeps node_modules, dist and .env files out of the image
     index.html        the single HTML page that loads the React app
     src/
