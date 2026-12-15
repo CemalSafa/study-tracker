@@ -174,7 +174,208 @@ _Details are added as the files are written._
 
 ## 4. Testing evidence
 
-_Coming in a later step._
+All commands were run on Windows (Git Bash) against the running Compose stack, after
+`docker compose down -v`, `docker compose up -d --build` and `docker compose exec api node seed.js`.
+The outputs are copied unchanged, except that the `docker compose down` / `up` progress lines are
+shortened to one line per container and step. `sed -n '1p;$p'` prints the status line and the last
+line (the JSON body) of the response.
+
+### 4.1 Only nginx publishes a port
+
+```console
+$ docker compose ps
+NAME                    IMAGE                 COMMAND                  SERVICE   CREATED          STATUS                    PORTS
+study-tracker-api-1     study-tracker-api     "docker-entrypoint.s…"   api       19 seconds ago   Up 12 seconds             3000/tcp
+study-tracker-mongo-1   mongo:8.3.18          "docker-entrypoint.s…"   mongo     19 seconds ago   Up 18 seconds (healthy)   27017/tcp
+study-tracker-nginx-1   study-tracker-nginx   "/docker-entrypoint.…"   nginx     19 seconds ago   Up 12 seconds             0.0.0.0:8080->80/tcp, [::]:8080->80/tcp
+```
+
+Only `nginx` has a host mapping (`0.0.0.0:8080->80/tcp`). `api` (`3000/tcp`) and `mongo`
+(`27017/tcp`) only show their internal ports: they cannot be reached from the host.
+
+### 4.2 Errors: always JSON in the same shape
+
+Malformed JSON:
+
+```console
+$ curl -si -X POST http://localhost:8080/api/courses -H 'Content-Type: application/json' -d '{"name": "Web"' | sed -n '1p;$p'
+HTTP/1.1 400 Bad Request
+{"error":{"status":400,"message":"Invalid JSON","details":[]}}
+```
+
+Malformed id:
+
+```console
+$ curl -si http://localhost:8080/api/courses/abc | sed -n '1p;$p'
+HTTP/1.1 400 Bad Request
+{"error":{"status":400,"message":"Invalid id","details":[{"field":"_id","message":"Must be a valid id"}]}}
+```
+
+Unknown id (a valid id that does not exist):
+
+```console
+$ curl -si http://localhost:8080/api/courses/6b0000000000000000000000 | sed -n '1p;$p'
+HTTP/1.1 404 Not Found
+{"error":{"status":404,"message":"Course not found","details":[]}}
+```
+
+Validation failure (all problems are reported at once):
+
+```console
+$ curl -si -X POST http://localhost:8080/api/tasks -H 'Content-Type: application/json' -d '{"title": "", "status": "later"}' | sed -n '1p;$p'
+HTTP/1.1 400 Bad Request
+{"error":{"status":400,"message":"Validation failed","details":[{"field":"title","message":"Title is required"},{"field":"course","message":"Course is required"},{"field":"status","message":"Status must be todo, doing or done"}]}}
+```
+
+Duplicate course code (`web101` is stored in upper case, so it collides with `WEB101`):
+
+```console
+$ curl -si -X POST http://localhost:8080/api/courses -H 'Content-Type: application/json' -d '{"name": "Web Again", "code": "web101"}' | sed -n '1p;$p'
+HTTP/1.1 409 Conflict
+{"error":{"status":409,"message":"Duplicate value","details":[{"field":"code","message":"Already in use"}]}}
+```
+
+Deleting a course that still has tasks (WEB101):
+
+```console
+$ curl -si -X DELETE http://localhost:8080/api/courses/6b21913d931ac143c6ea4b7e | sed -n '1p;$p'
+HTTP/1.1 409 Conflict
+{"error":{"status":409,"message":"Cannot delete a course that still has tasks","details":[]}}
+```
+
+Unknown URL:
+
+```console
+$ curl -si http://localhost:8080/api/unknown | sed -n '1p;$p'
+HTTP/1.1 404 Not Found
+{"error":{"status":404,"message":"Cannot GET /api/unknown","details":[]}}
+```
+
+### 4.3 Listing: filters and pagination
+
+Status filter:
+
+```console
+$ curl -s 'http://localhost:8080/api/tasks?status=done'
+{"items":[{"id":"6b21913d931ac143c6ea4b85","title":"Review primary and foreign keys","course":{"id":"6b21913d931ac143c6ea4b84","name":"Database Systems","code":"DB201"},"status":"done","createdAt":"2026-12-15T19:13:01.490Z","updatedAt":"2026-12-15T19:13:01.490Z"},{"id":"6b21913d931ac143c6ea4b80","title":"Split the API into routers","course":{"id":"6b21913d931ac143c6ea4b7e","name":"Web Programming","code":"WEB101"},"status":"done","createdAt":"2026-12-15T19:13:01.483Z","updatedAt":"2026-12-15T19:13:01.483Z"},{"id":"6b21913d931ac143c6ea4b7f","title":"Read the Express routing guide","course":{"id":"6b21913d931ac143c6ea4b7e","name":"Web Programming","code":"WEB101"},"status":"done","createdAt":"2026-12-15T19:13:01.481Z","updatedAt":"2026-12-15T19:13:01.481Z"}],"page":1,"limit":10,"total":3}
+```
+
+Course filter (DB201):
+
+```console
+$ curl -s 'http://localhost:8080/api/tasks?course=6b21913d931ac143c6ea4b84'
+{"items":[{"id":"6b21913d931ac143c6ea4b88","title":"Prepare for the final exam","course":{"id":"6b21913d931ac143c6ea4b84","name":"Database Systems","code":"DB201"},"status":"todo","dueDate":"2027-01-11T00:00:00.000Z","createdAt":"2026-12-15T19:13:01.494Z","updatedAt":"2026-12-15T19:13:01.494Z"},{"id":"6b21913d931ac143c6ea4b87","title":"Compare SQL and document databases","course":{"id":"6b21913d931ac143c6ea4b84","name":"Database Systems","code":"DB201"},"status":"todo","createdAt":"2026-12-15T19:13:01.493Z","updatedAt":"2026-12-15T19:13:01.493Z"},{"id":"6b21913d931ac143c6ea4b86","title":"Practise aggregation queries","course":{"id":"6b21913d931ac143c6ea4b84","name":"Database Systems","code":"DB201"},"status":"doing","createdAt":"2026-12-15T19:13:01.491Z","updatedAt":"2026-12-15T19:13:01.491Z"},{"id":"6b21913d931ac143c6ea4b85","title":"Review primary and foreign keys","course":{"id":"6b21913d931ac143c6ea4b84","name":"Database Systems","code":"DB201"},"status":"done","createdAt":"2026-12-15T19:13:01.490Z","updatedAt":"2026-12-15T19:13:01.490Z"}],"page":1,"limit":10,"total":4}
+```
+
+Page two with `limit=2` (newest first; `total` is the number of all matching tasks):
+
+```console
+$ curl -s 'http://localhost:8080/api/tasks?page=2&limit=2'
+{"items":[{"id":"6b21913d931ac143c6ea4b8a","title":"Summarise process scheduling","course":{"id":"6b21913d931ac143c6ea4b89","name":"Operating Systems","code":"OS301"},"status":"doing","createdAt":"2026-12-15T19:13:01.496Z","updatedAt":"2026-12-15T19:13:01.496Z"},{"id":"6b21913d931ac143c6ea4b88","title":"Prepare for the final exam","course":{"id":"6b21913d931ac143c6ea4b84","name":"Database Systems","code":"DB201"},"status":"todo","dueDate":"2027-01-11T00:00:00.000Z","createdAt":"2026-12-15T19:13:01.494Z","updatedAt":"2026-12-15T19:13:01.494Z"}],"page":2,"limit":2,"total":12}
+```
+
+### 4.4 Persistence
+
+```console
+$ curl -s -X POST http://localhost:8080/api/tasks -H 'Content-Type: application/json' -d '{"title": "Survive a restart", "course": "6b21913d931ac143c6ea4b89"}'
+{"id":"6b21914bed313deb07617062","title":"Survive a restart","course":{"id":"6b21913d931ac143c6ea4b89","name":"Operating Systems","code":"OS301"},"status":"todo","createdAt":"2026-12-15T19:13:15.339Z","updatedAt":"2026-12-15T19:13:15.339Z"}
+```
+
+```console
+$ docker compose down
+ Container study-tracker-nginx-1 Stopped 
+ Container study-tracker-nginx-1 Removed 
+ Container study-tracker-api-1 Stopped 
+ Container study-tracker-api-1 Removed 
+ Container study-tracker-mongo-1 Stopped 
+ Container study-tracker-mongo-1 Removed 
+ Network study-tracker_default Removed
+```
+
+```console
+$ docker compose up -d
+ Network study-tracker_default Created 
+ Container study-tracker-mongo-1 Created 
+ Container study-tracker-api-1 Created 
+ Container study-tracker-nginx-1 Created 
+ Container study-tracker-mongo-1 Started 
+ Container study-tracker-mongo-1 Healthy 
+ Container study-tracker-api-1 Started 
+ Container study-tracker-nginx-1 Started
+```
+
+```console
+$ curl -s 'http://localhost:8080/api/tasks?limit=1'
+{"items":[{"id":"6b21914bed313deb07617062","title":"Survive a restart","course":{"id":"6b21913d931ac143c6ea4b89","name":"Operating Systems","code":"OS301"},"status":"todo","createdAt":"2026-12-15T19:13:15.339Z","updatedAt":"2026-12-15T19:13:15.339Z"}],"page":1,"limit":1,"total":13}
+```
+
+The task is still there, because MongoDB keeps its data in the named volume `mongo-data`, which
+`docker compose down` does not remove; `docker compose down -v` also deletes the volume, so all
+courses and tasks would be gone.
+
+### 4.5 Refreshing a client route in the Compose stack
+
+In the browser, http://localhost:8080 was opened, a course was opened through its link
+(`/courses/<id>`), and the page was reloaded: the course page with its tasks appeared again, not a
+404. The same request without a browser shows that nginx answers a path that is not a file with
+`index.html` (thanks to `try_files`); React Router then shows the course page:
+
+```console
+$ curl -si http://localhost:8080/courses/6b21913d931ac143c6ea4b89 | sed -n '1p;/<title>/p'
+HTTP/1.1 200 OK
+    <title>Study Tracker</title>
+```
+
+### 4.6 Deliberate failure: the API is stopped
+
+```console
+$ docker compose stop api
+ Container study-tracker-api-1 Stopping 
+ Container study-tracker-api-1 Stopped
+```
+
+```console
+$ curl -si http://localhost:8080/api/tasks | sed -n '1p;$p'
+HTTP/1.1 502 Bad Gateway
+{"error":{"status":502,"message":"The API is not available","details":[]}}
+```
+
+nginx is still running and accepts the request, but it cannot reach the `api` service, so it
+answers **502 Bad Gateway**: the gateway (nginx) works, the server behind it does not answer.
+nginx.conf turns this into the same JSON shape as the API's own errors, so the client can show the
+message. The React pages themselves are still served (they are files in the nginx image).
+
+```console
+$ docker compose start api
+ Container study-tracker-mongo-1 Waiting 
+ Container study-tracker-mongo-1 Healthy 
+ Container study-tracker-api-1 Starting 
+ Container study-tracker-api-1 Started
+```
+
+```console
+$ curl -si 'http://localhost:8080/api/tasks?limit=1' | sed -n '1p'
+HTTP/1.1 200 OK
+```
+
+### 4.7 MongoDB requires authentication
+
+Without a user, the command is refused:
+
+```console
+$ docker compose exec mongo mongosh study-tracker --quiet --eval 'db.tasks.countDocuments()'
+MongoServerError: Command aggregate requires authentication
+```
+
+With the root user it works. The user name and password are read inside the container from the
+variables Compose passed to it, so the password does not appear in the command or its output:
+
+```console
+$ docker compose exec mongo sh -c 'mongosh study-tracker --quiet -u "$MONGO_INITDB_ROOT_USERNAME" -p "$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin --eval "db.tasks.countDocuments()"'
+13
+```
+
+(13 = the 12 seeded tasks plus the task created in 4.4.)
 
 ## 5. Reasoning questions
 
